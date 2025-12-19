@@ -1,0 +1,434 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kelompok 5 NLP – Language Detection</title>
+
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.0/font/bootstrap-icons.css">
+
+    <style>
+        :root {
+            /* --- LIGHT MODE VARIABLES (DEFAULT) --- */
+            --bg-body: #f1f5f9;       
+            --bg-card: #ffffff;       
+            --bg-sidebar: #ffffff;
+            --text-primary: #0f172a;  
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --accent-color: #4f46e5;  
+            --accent-hover: #4338ca;
+            --shadow-sm: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+            --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+        }
+
+        /* --- DARK MODE VARIABLES (OVERRIDE) --- */
+        body.dark-mode {
+            --bg-body: #0f172a;
+            --bg-card: #1e293b;
+            --bg-sidebar: #1e293b;
+            --text-primary: #f8fafc; 
+            --text-secondary: #94a3b8;
+            --border-color: #334155;
+            --shadow-sm: 0 1px 3px 0 rgba(0,0,0,0.5);
+            --shadow-lg: 0 10px 15px -3px rgba(0,0,0,0.5);
+        }
+
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            transition: background-color 0.3s ease, color 0.3s ease;
+        }
+
+        /* ===== LAYOUT & SIDEBAR ===== */
+        .sidebar {
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            min-height: 100vh;
+            padding: 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .main-content {
+            padding: 3rem;
+        }
+
+        /* ===== CARDS & INPUTS ===== */
+        .card-modern {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: var(--shadow-sm);
+            padding: 2rem;
+            transition: all 0.3s ease;
+        }
+
+        .card-modern:hover {
+            box-shadow: var(--shadow-lg);
+            transform: translateY(-2px);
+        }
+
+        .form-control {
+            background-color: var(--bg-body);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            border-radius: 12px;
+            padding: 12px;
+            font-size: 1rem;
+        }
+
+        .form-control:focus {
+            background-color: var(--bg-card);
+            border-color: var(--accent-color);
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.2);
+            color: var(--text-primary);
+        }
+
+        /* ===== CUSTOM ANIMATED DROPDOWN (NEW) ===== */
+        .custom-dropdown-btn {
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            padding: 12px;
+            text-align: left;
+            transition: all 0.2s;
+        }
+
+        .custom-dropdown-btn:hover, .custom-dropdown-btn:focus {
+            border-color: var(--accent-color);
+            background-color: var(--bg-card);
+            color: var(--text-primary);
+        }
+
+        .dropdown-menu {
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            display: block; /* Diperlukan agar animasi terbaca */
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(10px);
+            transition: all 0.3s cubic-bezier(0.68, -0.55, 0.27, 1.55);
+            box-shadow: var(--shadow-lg);
+            border-radius: 12px;
+            margin-top: 10px !important;
+        }
+
+        .dropdown-menu.show {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(0);
+        }
+
+        .dropdown-item {
+            color: var(--text-primary);
+            padding: 10px 20px;
+            font-size: 0.95rem;
+            transition: all 0.2s;
+            cursor: pointer;
+        }
+
+        .dropdown-item:hover {
+            background-color: rgba(79, 70, 229, 0.1);
+            color: var(--accent-color);
+            padding-left: 25px; /* Efek geser kanan */
+        }
+
+        /* ===== BUTTONS ===== */
+        .btn-primary-modern {
+            background-color: var(--accent-color);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            width: 100%;
+            transition: all 0.2s;
+        }
+
+        .btn-primary-modern:hover {
+            background-color: var(--accent-hover);
+            transform: translateY(-1px);
+        }
+
+        /* ===== TOGGLE THEME BUTTON ===== */
+        .theme-toggle {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 1000;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            width: 45px;
+            height: 45px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+            font-size: 1.2rem;
+            transition: all 0.3s;
+        }
+        
+        .theme-toggle:hover {
+            transform: rotate(15deg) scale(1.1);
+        }
+
+        /* ===== RESULT AREA ===== */
+        .result-container {
+            border-radius: 16px;
+            overflow: hidden;
+            background: linear-gradient(135deg, #4f46e5 0%, #818cf8 100%);
+            color: white;
+            padding: 2rem;
+            text-align: center;
+            margin-top: 1rem;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: all 0.4s ease;
+        }
+
+        .result-container.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .progress-track {
+            background: rgba(255,255,255,0.2);
+            height: 8px;
+            border-radius: 10px;
+            margin-top: 15px;
+            overflow: hidden;
+        }
+        
+        .progress-fill {
+            background: white;
+            height: 100%;
+            width: 0%;
+            transition: width 1s ease;
+        }
+
+        /* ===== TEAM ===== */
+        .team-avatar {
+            width: 35px;
+            height: 35px;
+            background-color: var(--bg-body);
+            color: var(--accent-color);
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            font-size: 0.8rem;
+            margin-right: 12px;
+            border: 1px solid var(--border-color);
+        }
+    </style>
+</head>
+<body>
+
+<button class="theme-toggle" id="themeToggle" title="Ganti Mode Terang/Gelap">
+    <i class="bi bi-moon-fill" id="themeIcon"></i>
+</button>
+
+<form method="POST" action="/" id="detectForm">
+    <div class="container-fluid p-0">
+        <div class="row g-0">
+
+            <div class="col-lg-3 sidebar d-flex flex-column">
+                <div class="mb-5">
+                    <h3 class="fw-bold" style="color: var(--accent-color);">Polyglot AI.</h3>
+                    <p style="color: var(--text-secondary); font-size: 0.9rem;">Kelompok 5 NLP Project</p>
+                </div>
+
+                <div class="mb-4">
+                    <label class="fw-bold mb-2" style="font-size: 0.85rem; letter-spacing: 0.5px; text-transform: uppercase;">Model Settings</label>
+                    
+                    <div class="dropdown w-100">
+                        <input type="hidden" name="model_name" id="selectedModelInput" value="{{ selected_model if selected_model else model_names[0] }}">
+                        
+                        <button class="btn custom-dropdown-btn w-100 d-flex justify-content-between align-items-center dropdown-toggle" 
+                                type="button" 
+                                id="dropdownMenuButton" 
+                                data-bs-toggle="dropdown" 
+                                aria-expanded="false">
+                            <span id="selectedModelText">{{ selected_model if selected_model else model_names[0] }}</span>
+                        </button>
+                        
+                        <ul class="dropdown-menu w-100 shadow-lg border-0" aria-labelledby="dropdownMenuButton">
+                            {% for name in model_names %}
+                            <li>
+                                <a class="dropdown-item" href="#" onclick="selectModel(event, '{{ name }}')">
+                                    {{ name }}
+                                </a>
+                            </li>
+                            {% endfor %}
+                        </ul>
+                    </div>
+
+                    <small class="d-block mt-2" style="color: var(--text-secondary); font-size: 0.8rem;">
+                        Pilih skenario model yang telah dilatih.
+                    </small>
+                </div>
+
+                <div class="mt-auto">
+                    <label class="fw-bold mb-3" style="font-size: 0.85rem; letter-spacing: 0.5px; text-transform: uppercase;">Our Team</label>
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="team-avatar">MH</div>
+                        <div style="line-height: 1.2;">
+                            <div class="fw-bold" style="font-size: 0.9rem;">Mohamad Haikal</div>
+                            <small style="color: var(--text-secondary);">2211102191</small>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="team-avatar">MN</div>
+                        <div style="line-height: 1.2;">
+                            <div class="fw-bold" style="font-size: 0.9rem;">Muhamad Nu'man</div>
+                            <small style="color: var(--text-secondary);">2211102223</small>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center mb-3">
+                        <div class="team-avatar">AM</div>
+                        <div style="line-height: 1.2;">
+                            <div class="fw-bold" style="font-size: 0.9rem;">Ario Mukti</div>
+                            <small style="color: var(--text-secondary);">2211102184</small>
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center">
+                        <div class="team-avatar">DA</div>
+                        <div style="line-height: 1.2;">
+                            <div class="fw-bold" style="font-size: 0.9rem;">Dimas Aditya</div>
+                            <small style="color: var(--text-secondary);">2211102199</small>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-9 main-content">
+                <div class="container" style="max-width: 900px;">
+                    
+                    <div class="mb-5">
+                        <h1 class="fw-bold display-6 mb-2">Deteksi Bahasa Otomatis</h1>
+                        <p style="color: var(--text-secondary); font-size: 1.1rem;">
+                            Masukkan teks apa saja, AI akan menebak bahasanya dalam hitungan detik.
+                        </p>
+                    </div>
+
+                    <div class="row">
+                        <div class="col-md-7 mb-4">
+                            <div class="card-modern h-100 d-flex flex-column">
+                                <label class="fw-bold mb-3">Input Teks</label>
+                                <textarea class="form-control mb-3 flex-grow-1" 
+                                          name="text_input" 
+                                          rows="8" 
+                                          placeholder="Ketik atau tempel teks di sini..." 
+                                          style="resize: none;"
+                                          required>{{ input_text }}</textarea>
+                                
+                                <button type="submit" class="btn-primary-modern" id="submitBtn">
+                                    <i class="bi bi-search me-2"></i> Analisis Sekarang
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="col-md-5 mb-4">
+                            <div class="card-modern h-100 d-flex flex-column justify-content-center align-items-center text-center">
+                                <h5 class="fw-bold mb-4">Hasil Analisis</h5>
+
+                                {% if prediction %}
+                                    <div class="result-container show w-100">
+                                        <div class="text-uppercase small" style="letter-spacing: 1px; opacity: 0.8;">Bahasa Terdeteksi</div>
+                                        <h2 class="fw-bold my-2">{{ prediction }}</h2>
+                                        
+                                        {% if confidence != "N/A" %}
+                                        <div class="mt-4 text-start">
+                                            <div class="d-flex justify-content-between small mb-1">
+                                                <span>Akurasi Model</span>
+                                                <span class="fw-bold">{{ confidence }}%</span>
+                                            </div>
+                                            <div class="progress-track">
+                                                <div class="progress-fill" id="confidenceBar" data-confidence="{{ confidence }}"></div>
+                                            </div>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                {% else %}
+                                    <div style="color: var(--text-secondary); opacity: 0.6;">
+                                        <i class="bi bi-chat-square-text" style="font-size: 3rem;"></i>
+                                        <p class="mt-3">Belum ada data.<br>Silakan masukkan teks.</p>
+                                    </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </div>
+</form>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+
+<script>
+    // 1. LOGIKA CUSTOM DROPDOWN (Penting!)
+    function selectModel(e, val) {
+        e.preventDefault(); // Mencegah link pindah halaman
+        // Update teks di tombol
+        document.getElementById('selectedModelText').innerText = val;
+        // Update nilai di input hidden (ini yang dibaca Flask)
+        document.getElementById('selectedModelInput').value = val;
+    }
+
+    // 2. LOGIKA GANTI TEMA (LIGHT / DARK)
+    const toggleBtn = document.getElementById('themeToggle');
+    const themeIcon = document.getElementById('themeIcon');
+    const body = document.body;
+
+    const savedTheme = localStorage.getItem('theme');
+    if (savedTheme === 'dark') {
+        body.classList.add('dark-mode');
+        themeIcon.classList.replace('bi-moon-fill', 'bi-sun-fill');
+    }
+
+    toggleBtn.addEventListener('click', () => {
+        body.classList.toggle('dark-mode');
+        const isDark = body.classList.contains('dark-mode');
+        
+        if (isDark) {
+            themeIcon.classList.replace('bi-moon-fill', 'bi-sun-fill');
+            localStorage.setItem('theme', 'dark');
+        } else {
+            themeIcon.classList.replace('bi-sun-fill', 'bi-moon-fill');
+            localStorage.setItem('theme', 'light');
+        }
+    });
+
+    // 3. ANIMASI LOADING
+    const form = document.getElementById('detectForm');
+    const btn = document.getElementById('submitBtn');
+
+    form.addEventListener('submit', () => {
+        if(form.checkValidity()) {
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner-border spinner-border-sm me-2"></span>Sedang Memproses...';
+        }
+    });
+
+    // 4. ANIMASI BAR (Fix VS Code Error)
+    const bar = document.getElementById('confidenceBar');
+    if (bar) {
+        setTimeout(() => {
+            bar.style.width = bar.dataset.confidence + '%';
+        }, 300);
+    }
+</script>
+
+</body>
+</html>
